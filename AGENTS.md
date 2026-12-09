@@ -13,8 +13,8 @@ Single binary at `cmd/yaga/main.go` — stdlib flags, no cobra/viper.
 
 ```sh
 yaga init --db DSN # introspects the DB, writes yaga.yaml with a captured `schema:` block + admin login
-yaga edit          # interactive TUI editor for yaga.yaml
-yaga wedit         # web-based editor for yaga.yaml (local HTTP server + embedded SPA)
+yaga wedit         # web-based editor for yaga.yaml (local HTTP server + embedded SPA) — supported editor
+yaga edit          # interactive TUI editor for yaga.yaml — OBSOLETE, not supported in further development (use wedit)
 yaga generate      # generates admin/ app offline (no sqlc, no DB connection); tailwind non-fatal
 yaga validate      # parses + validates yaga.yaml; `--fix` auto-repairs problems, `--dry-run` previews
 cd admin
@@ -92,7 +92,9 @@ generated app/
 
 Flags: `init --db <dsn> --config <yaml> --out <dir> --force --update` (short variants `-d`, `-c`, `-o`, `-f`).
 
-### `edit` — Interactive YAML config editor
+### `edit` — Interactive YAML config editor (OBSOLETE)
+
+**`yaga edit` is no longer supported.** The TUI editor (`cmd/yaga/editor/`, built with `rivo/tview`) is obsolete and receives no further development. Use `yaga wedit` (web-based editor, `internal/serve/`) for all config editing instead. The section below is retained for historical reference only.
 
 `yaga edit` opens the YAML config in a terminal UI built with `rivo/tview` (tcell). Persistent 3-pane layout: left `tview.List` menu + right `tview.Pages` stack + title/status bars. Spec: `SPEC_yaml_editor.md` (single source for the editor).
 

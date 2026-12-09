@@ -1837,7 +1837,15 @@ function navItemModal(c, item, onSave) {
     cb.type = "checkbox";
     cb.checked = !!item.opens_in_new_tab;
     newTab.append(cb, document.createTextNode("Open in new tab"));
-    body.append(resourceWrap, pageWrap, urlWrap, labelWrap, newTab);
+    const itemRolesWrap = document.createElement("div");
+    itemRolesWrap.className = "field";
+    const itemRolesLabel = document.createElement("label");
+    itemRolesLabel.textContent = "Roles (comma-separated, empty = all)";
+    const itemRolesIn = document.createElement("input");
+    itemRolesIn.type = "text";
+    itemRolesIn.value = Array.isArray(item.roles) ? item.roles.join(", ") : "";
+    itemRolesWrap.append(itemRolesLabel, itemRolesIn);
+    body.append(resourceWrap, pageWrap, urlWrap, labelWrap, newTab, itemRolesWrap);
 
     const err = document.createElement("div");
     err.style.color = "var(--red)";
@@ -1861,6 +1869,8 @@ function navItemModal(c, item, onSave) {
       else if (typeSel.value === "page") item.page = pageIn.value.trim();
       else item.url = urlIn.value.trim();
       if (labelIn.value.trim()) item.label = labelIn.value.trim();
+      const rv = itemRolesIn.value.trim();
+      item.roles = rv === "" ? [] : rv.split(",").map(s => s.trim()).filter(s => s !== "");
       if (cb.checked) item.opens_in_new_tab = true;
       close();
       onSave();
@@ -1921,7 +1931,20 @@ function pageNavigation() {
         textField(g, "Group name", group, "group");
         iconSelectField(g, "Icon", group, "icon");
         numField(g, "Sort", group, "sort");
-        ok.addEventListener("click", () => { close(); markDirty(); rerender(); });
+        const rolesWrap = document.createElement("div");
+        rolesWrap.className = "field";
+        const rolesLabel = document.createElement("label");
+        rolesLabel.textContent = "Roles (comma-separated, empty = all)";
+        const rolesIn = document.createElement("input");
+        rolesIn.type = "text";
+        rolesIn.value = Array.isArray(group.roles) ? group.roles.join(", ") : "";
+        rolesWrap.append(rolesLabel, rolesIn);
+        g.appendChild(rolesWrap);
+        ok.addEventListener("click", () => {
+          const v = rolesIn.value.trim();
+          group.roles = v === "" ? [] : v.split(",").map(s => s.trim()).filter(s => s !== "");
+          close(); markDirty(); rerender();
+        });
         cancel.textContent = "Cancel";
       });
     });

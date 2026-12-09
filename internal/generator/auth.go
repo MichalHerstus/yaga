@@ -591,9 +591,7 @@ func UserID(r *http.Request) string {
 }
 `
 	}
-	roleHelper := ""
-	if g.hasAnyScript() {
-		roleHelper = `
+	roleHelper := `
 func RoleName(r *http.Request) string {
     if role, ok := r.Context().Value(UserRoleKey).(string); ok {
         return role
@@ -601,7 +599,6 @@ func RoleName(r *http.Request) string {
     return ""
 }
 `
-	}
 
 	middlewareCode := fmt.Sprintf(`package auth
 

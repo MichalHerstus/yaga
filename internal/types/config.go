@@ -157,16 +157,22 @@ type LoginRateLimit struct {
 }
 
 // NavigationGroup is a labelled group of sidebar links, sorted by its Sort
-// value.
+// value. When Roles is non-empty, the section is shown only to users whose
+// role matches one of the listed roles; empty means visible to everyone.
 type NavigationGroup struct {
-	Group string           `yaml:"group"`
-	Icon  string           `yaml:"icon"`
-	Sort  int              `yaml:"sort"`
+	Group string `yaml:"group"`
+	Icon  string `yaml:"icon"`
+	Sort  int    `yaml:"sort"`
+	// Collapsible makes the section toggle its items on click.
+	Collapsible bool `yaml:"collapsible"`
+	// Roles restricts visibility to the listed user roles. Empty = all roles.
+	Roles []string         `yaml:"roles"`
 	Items []NavigationItem `yaml:"items"`
 }
 
 // NavigationItem is a single sidebar link, pointing at a resource, a page, or
-// an external URL.
+// an external URL. When Roles is non-empty, the item is shown only to users
+// whose role matches one of the listed roles; empty means visible to everyone.
 type NavigationItem struct {
 	Resource      string `yaml:"resource"`
 	Page          string `yaml:"page"`
@@ -174,4 +180,6 @@ type NavigationItem struct {
 	Label         string `yaml:"label"`
 	URL           string `yaml:"url"`
 	OpensInNewTab bool   `yaml:"opens_in_new_tab"`
+	// Roles restricts visibility to the listed user roles. Empty = all roles.
+	Roles []string `yaml:"roles"`
 }

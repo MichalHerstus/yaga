@@ -3350,6 +3350,106 @@ func TestGenerateIdentifiers(t *testing.T) {
 	}
 }
 
+// TestGenerateSidebarCollapsibleRoles verifies collapsible sidebar sections
+// and role-based visibility render into base.templ without breaking generation.
+func TestGenerateSidebarCollapsibleRoles(t *testing.T) {
+	cfg := &types.Config{
+		Version: "1",
+		Panel: types.Panel{
+			ID:   "admin",
+			Path: "/admin",
+			Name: "Admin",
+		},
+		Navigation: []types.NavigationGroup{
+			{Group: "Open", Items: []types.NavigationItem{{Resource: "User", Label: "User"}}},
+			{
+				Group:        "Číselníky",
+				Collapsible:  true,
+				Items:        []types.NavigationItem{{Resource: "Product", Label: "Product"}},
+			},
+			{
+				Group:  "Admin Only",
+				Roles:  []string{"admin"},
+				Items:  []types.NavigationItem{{Resource: "Order", Label: "Order"}},
+			},
+			{
+				Group: "Mixed",
+				Items: []types.NavigationItem{
+					{Resource: "Customer", Label: "Customer"},
+					{Resource: "Invoice", Label: "Invoice", Roles: []string{"manager"}},
+				},
+			},
+		},
+		Resources: []types.Resource{
+			{Name: "User", List: &types.ListConfig{Columns: []types.Column{{Name: "name", Type: "string"}}}},
+			{Name: "Product", List: &types.ListConfig{Columns: []types.Column{{Name: "name", Type: "string"}}}},
+			{Name: "Order", List: &types.ListConfig{Columns: []types.Column{{Name: "name", Type: "string"}}}},
+			{Name: "Customer", List: &types.ListConfig{Columns: []types.Column{{Name: "name", Type: "string"}}}},
+			{Name: "Invoice", List: &types.ListConfig{Columns: []types.Column{{Name: "name", Type: "string"}}}},
+		},
+	}
+	dir := t.TempDir()
+	g := New(cfg, dir)
+	if err := g.Generate(); err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+	assertGeneratedGoParses(t, dir)
+
+	base, err := os.ReadFile(filepath.Join(dir, "internal/views/layout", "base.templ"))
+	if err != nil {
+		t.Fatalf("read base.templ: %v", err)
+	}
+	baseStr := string(base)
+
+	// data-user-role attribute on body
+	if !strings.Contains(baseStr, `data-user-role="{userRole}"`) {
+		t.Error("base.templ must set data-user-role on body")
+	}
+
+	// toggleNavSection JS function
+	if !strings.Contains(baseStr, "function toggleNavSection") {
+		t.Error("base.templ must define toggleNavSection")
+	}
+
+	// applyRoleVisibility JS function
+	if !strings.Contains(baseStr, "function applyRoleVisibility") {
+		t.Error("base.templ must define applyRoleVisibility")
+	}
+
+	// collapsible group gets a button header with onclick
+	if !strings.Contains(baseStr, `onclick="toggleNavSection(this)"`) {
+		t.Error("base.templ must render collapsible group header as a toggle button")
+	}
+
+	// group/item wrappers with ids
+	if !strings.Contains(baseStr, `id="nav-section-`) {
+		t.Error("base.templ must render nav-section wrapper ids")
+	}
+	if !strings.Contains(baseStr, `id="nav-section-items-`) {
+		t.Error("base.templ must render nav-section-items container ids")
+	}
+
+	// role-restricted group header carries data-roles
+	if !strings.Contains(baseStr, `data-roles="admin"`) {
+		t.Error("base.templ must render data-roles on role-restricted group")
+	}
+
+	// role-restricted item carries data-roles
+	if !strings.Contains(baseStr, `data-roles="manager"`) {
+		t.Error("base.templ must render data-roles on role-restricted item")
+	}
+
+	// plain group/item must NOT carry data-roles (visible to everyone)
+	if strings.Contains(baseStr, `<div id="nav-section-0"`) && strings.Contains(baseStr, `id="nav-section-0" data-roles`) {
+		t.Error("plain group must not have data-roles")
+	}
+
+	// Chevron markup present for collapsible sections
+	if !strings.Contains(baseStr, "▾") {
+		t.Error("base.templ must render chevron for collapsible sections")
+	}
+}
+
 // TestGenerateSQLiteDriver guards the modernc.org/sqlite switch: the generated
 // app opens "sqlite" (registered by modernc) with a blank CGO-free import, and
 // go.mod declares modernc.org/sqlite — never mattn/go-sqlite3 (which requires

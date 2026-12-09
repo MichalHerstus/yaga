@@ -510,7 +510,7 @@ func %s(db *sql.DB) http.HandlerFunc {
             Widgets:   widgets,
         }
 
-        err := layoutviews.Base(pd.Name, pd.PanelPath, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), pageviews.%s(pd)).Render(r.Context(), w)
+        err := layoutviews.Base(pd.Name, pd.PanelPath, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), auth.RoleName(r), pageviews.%s(pd)).Render(r.Context(), w)
         if err != nil {
             httperr.Internal(w, err)
         }

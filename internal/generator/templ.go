@@ -1666,14 +1666,36 @@ func (g *Generator) generateLayoutViews() error {
 	})
 
 	var sidebarNav strings.Builder
-	for _, ng := range sortedNav {
-		sidebarNav.WriteString(fmt.Sprintf(`            <div class="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-4">@iconNav(%q) %s</div>
+	for i, ng := range sortedNav {
+		groupID := fmt.Sprintf("nav-section-%d", i)
+		itemsID := fmt.Sprintf("nav-section-items-%d", i)
+
+		groupRolesAttr := ""
+		if len(ng.Roles) > 0 {
+			groupRolesAttr = ` data-roles="` + strings.Join(ng.Roles, ",") + `"`
+		}
+		sidebarNav.WriteString(fmt.Sprintf(`            <div id="%s"%s>
+`, groupID, groupRolesAttr))
+
+		if ng.Collapsible {
+			sidebarNav.WriteString(fmt.Sprintf(`                <button onclick="toggleNavSection(this)" type="button" class="w-full text-left px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-4 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-md transition-colors flex items-center justify-between" title="Toggle section">@iconNav(%q) %s <span class="text-xs">▾</span></button>
 `, ng.Icon, ng.Group))
+		} else {
+			sidebarNav.WriteString(fmt.Sprintf(`                <div class="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-4 cursor-pointer">@iconNav(%q) %s</div>
+`, ng.Icon, ng.Group))
+		}
+
+		sidebarNav.WriteString(fmt.Sprintf(`                <div id="%s" class="space-y-4">
+`, itemsID))
 		for _, item := range ng.Items {
+			itemRolesAttr := ""
+			if len(item.Roles) > 0 {
+				itemRolesAttr = ` data-roles="` + strings.Join(item.Roles, ",") + `"`
+			}
 			if item.Resource != "" {
 				label := item.Resource
-				sidebarNav.WriteString(fmt.Sprintf(`            <a href="%s/%s" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-primary/10 hover:text-brand-primary mx-2 rounded-md">%s</a>
-`, panelPath, resourcePkgName(item.Resource), label))
+				sidebarNav.WriteString(fmt.Sprintf(`                    <a href="%s/%s"%s class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-primary/10 hover:text-brand-primary mx-2 rounded-md">%s</a>
+`, panelPath, resourcePkgName(item.Resource), itemRolesAttr, label))
 			}
 			if item.Page != "" {
 				pagePath := item.Page
@@ -1686,18 +1708,21 @@ func (g *Generator) generateLayoutViews() error {
 						break
 					}
 				}
-				sidebarNav.WriteString(fmt.Sprintf(`            <a href="%s%s" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-primary/10 hover:text-brand-primary mx-2 rounded-md">%s</a>
-`, panelPath, pagePath, item.Page))
+				sidebarNav.WriteString(fmt.Sprintf(`                    <a href="%s%s"%s class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-primary/10 hover:text-brand-primary mx-2 rounded-md">%s</a>
+`, panelPath, pagePath, itemRolesAttr, item.Page))
 			}
 			if item.Type == "link" {
 				target := ""
 				if item.OpensInNewTab {
 					target = ` target="_blank"`
 				}
-				sidebarNav.WriteString(fmt.Sprintf(`            <a href="%s"%s class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-primary/10 hover:text-brand-primary mx-2 rounded-md">%s</a>
-`, item.URL, target, item.Label))
+				sidebarNav.WriteString(fmt.Sprintf(`                    <a href="%s"%s%s class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-primary/10 hover:text-brand-primary mx-2 rounded-md">%s</a>
+`, item.URL, target, itemRolesAttr, item.Label))
 			}
 		}
+		sidebarNav.WriteString(`                </div>
+            </div>
+`)
 	}
 
 	// Theme/layout values interpolated directly into the templ source and the
@@ -1742,7 +1767,7 @@ func darkClass(theme viewmodels.ThemeConfig) string {
     return ""
 }
 
-templ Base(title string, panelPath string, theme viewmodels.ThemeConfig, userName string, csrfToken string, children templ.Component) {
+templ Base(title string, panelPath string, theme viewmodels.ThemeConfig, userName string, csrfToken string, userRole string, children templ.Component) {
     <!DOCTYPE html>
     <html lang="en" class={ darkClass(theme) }>
     <head>
@@ -1760,7 +1785,7 @@ templ Base(title string, panelPath string, theme viewmodels.ThemeConfig, userNam
             }%s
         </style>
     </head>
-    <body class="bg-gray-50 dark:bg-gray-900">
+    <body class="bg-gray-50 dark:bg-gray-900" data-user-role="{userRole}">
         <div class="flex h-screen">
             @Sidebar(panelPath, theme)
             <div class="flex-1 flex flex-col min-w-0">
@@ -1804,6 +1829,47 @@ templ Base(title string, panelPath string, theme viewmodels.ThemeConfig, userNam
             (function() {
                 var aside = document.getElementById('app-sidebar');
                 if (aside) { aside.style.width = aside.getAttribute('data-width') + 'px'; }
+            })();
+            function toggleNavSection(btn) {
+                var container = btn.nextElementSibling;
+                while (container && container.tagName !== 'DIV') { container = container.nextElementSibling; }
+                if (!container) { return; }
+                container.classList.toggle('hidden');
+                var chev = btn.querySelector('span');
+                if (chev) { chev.textContent = container.classList.contains('hidden') ? '▸' : '▾'; }
+                var id = container.id;
+                if (id) { localStorage.setItem('yaga-nav-section-' + id, container.classList.contains('hidden') ? '0' : '1'); }
+            }
+            function applyRoleVisibility() {
+                var role = document.body.dataset.userRole || '';
+                document.querySelectorAll('[data-roles]').forEach(function(el) {
+                    var roles = el.getAttribute('data-roles');
+                    if (!roles) { return; }
+                    var list = roles.split(',');
+                    var show = list.indexOf(role) >= 0;
+                    el.classList.toggle('hidden', !show);
+                });
+                document.querySelectorAll('[id^="nav-section-"]').forEach(function(group) {
+                    var container = group.querySelector('[id^="nav-section-items-"]');
+                    var visibleItems = container ? container.querySelectorAll('a:not(.hidden)') : [];
+                    var header = group.children[0];
+                    if (container && visibleItems.length === 0) {
+                        container.classList.add('hidden');
+                    } else if (container) {
+                        container.classList.remove('hidden');
+                    }
+                    if (header) {
+                        header.classList.toggle('hidden', visibleItems.length === 0);
+                    }
+                });
+            }
+            (function() {
+                document.querySelectorAll('[id^="nav-section-items-"]').forEach(function(s) {
+                    var saved = localStorage.getItem('yaga-nav-section-' + s.id);
+                    if (saved === '1') { s.classList.remove('hidden'); }
+                    else if (saved === '0') { s.classList.add('hidden'); }
+                });
+                applyRoleVisibility();
             })();
             // Auto-render Chart.js canvases
             document.addEventListener('DOMContentLoaded', function() {

@@ -1185,7 +1185,7 @@ func List(db *sql.DB) http.HandlerFunc {
             CSRFToken: auth.CSRFToken(r, w),
 ` + filterVdFields + `        }
 
-        ` + fmt.Sprintf("layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), views.%sList(vd)).Render(r.Context(), w)", resourceTitle(r), g.Config.Panel.Path, goIdent(r.Name)) + `
+        ` + fmt.Sprintf("layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), auth.RoleName(r), views.%sList(vd)).Render(r.Context(), w)", resourceTitle(r), g.Config.Panel.Path, goIdent(r.Name)) + `
     }
 }
 `)
@@ -1588,7 +1588,7 @@ func Cards(db *sql.DB) http.HandlerFunc {
             PanelPath:     %q,
 %s        }
 
-        layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), views.%sCards(vd)).Render(r.Context(), w)
+        layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), auth.RoleName(r), views.%sCards(vd)).Render(r.Context(), w)
     }
 }
 `, pkgName, fmtImport, urlImport,
@@ -1605,7 +1605,7 @@ func Cards(db *sql.DB) http.HandlerFunc {
 			}
 			return ""
 		}(),
-		fieldDefsStr(card.Fields) + computedDefsStr(card.Computed),
+		fieldDefsStr(card.Fields)+computedDefsStr(card.Computed),
 		cols, rows, kanban, card.KanbanField,
 		kanbanColumnsExpr,
 		r.Name, panelPath,
@@ -1723,7 +1723,7 @@ import (
             CSRFToken: auth.CSRFToken(r, w),
 %s        }
 
-        layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), views.%sDetail(vd)).Render(r.Context(), w)
+        layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), auth.RoleName(r), views.%sDetail(vd)).Render(r.Context(), w)
     }
 }
 `, pkgName,
@@ -2835,7 +2835,7 @@ func Create(db *sql.DB) http.HandlerFunc {
                 IsCreate:  true,
                 CSRFToken: auth.CSRFToken(r, w),
 %s            }
-            layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), views.%sForm(vd)).Render(r.Context(), w)
+            layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), auth.RoleName(r), views.%sForm(vd)).Render(r.Context(), w)
             return
         }
 
@@ -3497,7 +3497,7 @@ func Update(db *sql.DB) http.HandlerFunc {
                 IsCreate:  false,
                 CSRFToken: auth.CSRFToken(r, w),
 %s            }
-            layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), views.%sForm(vd)).Render(r.Context(), w)
+            layoutviews.Base(%q, %q, viewmodels.DefaultTheme(), auth.UserName(r), auth.CSRFToken(r, w), auth.RoleName(r), views.%sForm(vd)).Render(r.Context(), w)
             return
         }
 

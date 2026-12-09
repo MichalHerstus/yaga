@@ -255,7 +255,7 @@ func TestGenerateScriptRedirect(t *testing.T) {
 }
 
 // TestGenerateScriptFeatureOff verifies a config without any script: emits no
-// luascript package, no gopher-lua dependency, no RoleName and no BadRequest —
+// luascript package, no gopher-lua dependency, and no BadRequest —
 // the generated tree stays byte-identical to the pre-E2 output.
 func TestGenerateScriptFeatureOff(t *testing.T) {
 	dir := t.TempDir()
@@ -266,7 +266,7 @@ func TestGenerateScriptFeatureOff(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "internal/panel/luascript")); err == nil {
 		t.Fatal("luascript dir must not exist without scripts")
 	}
-	badTokens := []string{"luascript", "gopher-lua", "RoleName", "httperr.BadRequest", "func BadRequest"}
+	badTokens := []string{"luascript", "gopher-lua", "httperr.BadRequest", "func BadRequest"}
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
